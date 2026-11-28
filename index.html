@@ -1,0 +1,778 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SiteUncoded</title>
+  <link rel="icon" type="image/x-icon" href="favicon.ico">
+  <link rel="icon" type="image/png" sizes="128x128" href="favicon.png">
+  <style>
+    body[data-session-check="pending"] { visibility: hidden; }
+    #choiceSessionError { color: #b91c1c; font-size: 14px; font-weight: 700; }
+    #choiceSessionError:empty { display: none; }
+    body {
+      background: white;
+      color: black;
+      font-family: Arial, sans-serif;
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+    }
+
+    .logo {
+      position: absolute;
+      top: 24px;
+      left: 28px;
+      width: 180px;
+      height: auto;
+      animation: logoFade 1.5s ease both;
+    }
+
+    h1 {
+      font-size: 36px;
+      margin: 0;
+      animation: fadeIn 1.5s ease both;
+    }
+
+    .brand {
+      color: #2563eb;
+    }
+
+    p {
+      font-size: 18px;
+      margin: 16px 20px 0;
+      animation: fadeIn 1.5s ease 0.2s both;
+    }
+
+    button {
+      background: #2563eb;
+      color: white;
+      border: 1px solid transparent;
+      border-radius: 8px;
+      padding: 12px 28px;
+      font-size: 16px;
+      font-weight: bold;
+      margin-top: 24px;
+      cursor: pointer;
+      animation: fadeIn 1.5s ease 0.4s both;
+      transition: background 0.2s;
+    }
+
+    button:hover {
+      background: #1d4ed8;
+    }
+
+    @keyframes logoFade {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(20px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .logo, h1, p, button {
+        animation: none;
+      }
+    }
+
+    dialog {
+      box-sizing: border-box;
+      width: min(620px, calc(100% - 32px));
+      max-height: calc(100% - 32px);
+      border: 1px solid #e5e7eb;
+      border-radius: 18px;
+      padding: 28px;
+      color: black;
+      background: white;
+      box-shadow: 0 24px 80px #00000026;
+    }
+
+    dialog[open] {
+      animation: dialogIn 0.25s ease both;
+    }
+
+    dialog::backdrop {
+      background: #00000035;
+      backdrop-filter: blur(5px);
+    }
+
+    .dialog-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .dialog-logo {
+      width: 145px;
+      height: auto;
+    }
+
+    dialog button, dialog p {
+      animation: none;
+    }
+
+    .close-button {
+      margin: 0;
+      padding: 4px;
+      width: 36px;
+      height: 36px;
+      color: black;
+      background: white;
+      font-size: 26px;
+      line-height: 1;
+    }
+
+    .close-button:hover {
+      background: #eaf1ff;
+    }
+
+    dialog h2 {
+      font-size: 26px;
+      margin: 0;
+    }
+
+    dialog p {
+      font-size: 15px;
+      line-height: 1.5;
+      margin: 12px 0 0;
+    }
+
+    .options {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+      margin-top: 26px;
+    }
+
+    .option {
+      border: 1px solid #dbe0e8;
+      border-radius: 12px;
+      padding: 22px 16px 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .option svg {
+      color: #2563eb;
+      width: 38px;
+      height: 38px;
+      margin-bottom: 16px;
+    }
+
+    .option h3 {
+      font-size: 17px;
+      margin: 0;
+    }
+
+    .option p {
+      flex: 1;
+    }
+
+    .option button {
+      width: 100%;
+      margin-top: 20px;
+      padding: 12px 10px;
+      font-size: 14px;
+    }
+
+    button:focus-visible {
+      outline: none;
+      box-shadow: none;
+      border-color: #2563eb;
+    }
+
+    .next-step {
+      padding: 10px 0 8px;
+    }
+
+    @keyframes dialogIn {
+      from { opacity: 0; transform: translateY(8px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    @media (max-width: 520px) {
+      dialog { padding: 20px; }
+      .options { grid-template-columns: 1fr; gap: 12px; }
+      .option { padding: 16px; }
+      .option svg { width: 30px; height: 30px; margin-bottom: 10px; }
+      .option button { margin-top: 14px; }
+      h1 { padding: 0 16px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      dialog[open] { animation: none; }
+    }
+
+    [hidden] { display: none !important; }
+    #nextStep { max-width: 360px; margin: auto; }
+    .auth-tabs { display: flex; gap: 8px; margin: 22px 0; background: #f1f5f9; border-radius: 10px; padding: 4px; }
+    .auth-tabs button { flex: 1; margin: 0; background: transparent; color: black; font-size: 15px; padding: 10px; }
+    .auth-tabs button[aria-pressed="true"] { background: #2563eb; color: white; }
+    #authForm { text-align: left; }
+    #authForm label { display: block; font-size: 14px; font-weight: bold; margin: 14px 0 7px; }
+    #authForm input { box-sizing: border-box; width: 100%; border: 1px solid #cbd5e1; border-radius: 8px; padding: 12px; color: black; background: white; font: inherit; }
+    #authForm input:focus { border-color: #2563eb; outline: none; box-shadow: none; }
+    #authSubmit { width: 100%; margin-top: 20px; }
+    #forgotPassword { display: block; width: 100%; margin: 10px 0 0; padding: 11px 16px; border: 1px solid #d6dce6; border-radius: 8px; background: #fff; color: #111827; font: 600 14px Arial, sans-serif; opacity: .55; cursor: default; animation: none; }
+    #forgotPassword:hover { background: #fff; border-color: #d6dce6; }
+    #authStatus { overflow-wrap: anywhere; }
+    #authStatus:empty { display: none; }
+    #authStatus[data-error="true"] { color: #b91c1c; }
+    .back-button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; color: #2563eb; background: white; border: 1px solid #2563eb; border-radius: 8px; padding: 11px 20px; margin-top: 16px; font-size: 14px; min-height: 42px; box-sizing: border-box; }
+    #authForm .feedback-line, #authStatus { font-size: 14px; font-weight: 700; line-height: 1.35; margin: 7px 0 0; padding: 0; text-align: left; color: #b91c1c; }
+    #authForm .feedback-line:empty { display: none; }
+    #authForm input[aria-invalid="true"] { border-color: #ef4444; outline: none; box-shadow: none; }
+    #authForm input[aria-invalid="true"]:focus { border-color: #ef4444; outline: none; box-shadow: none; }
+    #authStatus[data-kind="good"] { color: #15803d; }
+    #authStatus[data-kind="pending"] { color: #475569; }
+    .back-button:hover { background: #eff6ff; }
+    button:disabled { opacity: .55; cursor: not-allowed; }
+    .password-field { position: relative; }
+    #authForm .password-field input { padding-right: 48px; }
+    .password-field .password-toggle {
+      position: absolute;
+      top: 50%;
+      right: 5px;
+      transform: translateY(-50%);
+      display: grid;
+      place-items: center;
+      width: 38px;
+      height: 36px;
+      padding: 0;
+      margin: 0;
+      background: transparent;
+      color: #64748b;
+      border-radius: 6px;
+      animation: none;
+    }
+    .password-field .password-toggle:hover { background: #eff6ff; color: #2563eb; }
+    .password-toggle svg { width: 20px; height: 20px; pointer-events: none; }
+    .password-toggle .eye-on { display: none; }
+    .password-toggle .eye-off { display: block; }
+    .password-toggle[aria-pressed="true"] .eye-on { display: block; }
+    .password-toggle[aria-pressed="true"] .eye-off { display: none; }
+
+    .human-verification {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 14px 12px;
+      margin-top: 18px;
+      background: #fff;
+      min-height: 50px;
+      box-sizing: border-box;
+    }
+    #authForm .human-check {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 0;
+      font-weight: normal;
+      cursor: pointer;
+    }
+    #humanVerified {
+      flex: 0 0 26px;
+      width: 26px;
+      height: 26px;
+      padding: 0;
+      margin: 0;
+      border: 2px solid #94a3b8;
+      border-radius: 5px;
+      background: white;
+      color: #16a34a;
+      display: grid;
+      place-items: center;
+      outline: none;
+      box-shadow: none;
+    }
+    #humanVerified[data-state="idle"]:focus-visible { border-color: #2563eb; outline: none; box-shadow: none; }
+    #humanVerified[aria-invalid="true"] { border-color: #ef4444; }
+    #humanVerified:disabled { opacity: 1; cursor: default; }
+    #humanVerified svg { width: 22px; height: 22px; display: none; }
+    #humanVerified[data-state="checking"] { border-color: transparent; }
+    #humanVerified[data-state="checking"] .verification-pulse {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #2563eb;
+      animation: verificationPulse .65s ease-in-out infinite;
+    }
+    #humanVerified[data-state="verified"] { border-color: transparent; }
+    #humanVerified[data-state="verified"] svg { display: block; }
+    @keyframes verificationPulse {
+      0%, 100% { transform: scale(.65); opacity: .45; }
+      50% { transform: scale(1); opacity: 1; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      #humanVerified[data-state="checking"] .verification-pulse { animation: none; }
+    }
+    .verification-brand {
+      flex: 0 0 auto;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      text-align: center;
+    }
+    .verification-brand img { width: 104px; height: auto; display: block; }
+    .verification-brand span { font-size: 10px; color: #334155; }
+    @media (max-width: 360px) {
+      .human-verification { padding: 10px 8px; gap: 8px; }
+      #authForm .human-check { gap: 6px; font-size: 13px; }
+      .verification-brand img { width: 88px; }
+    }
+      button:focus:not(:focus-visible) { outline: none; box-shadow: none; }
+    button:focus-visible:not(.back-button):not(.close-button):not(.password-toggle):not(#humanVerified) { border-color: #123fa9; }
+    .password-field .password-toggle:focus-visible { border-color: transparent; color: #2563eb; background: #eff6ff; }
+    #humanVerified[data-state="checking"], #humanVerified[data-state="verified"] { border-color: transparent; }
+    dialog h2[tabindex="-1"]:focus { outline: none; box-shadow: none; }
+  
+@media(hover:hover){
+#authForm input:not([aria-invalid=true]):hover{border-color:#2563eb}
+.auth-tabs button:not([aria-pressed=true]):hover{background:#e1ebff}
+}
+
+#myProfile{position:absolute;top:24px;right:28px;margin:0;display:flex;align-items:center;gap:8px;padding:10px 14px;background:white;color:#111827;border:1px solid #dbe0e8;font-size:14px;animation:logoFade 1.5s ease both}#myProfile:hover{background:#eff6ff;border-color:#2563eb}#myProfile svg{width:20px;height:20px}@media(max-width:520px){#myProfile{right:16px;top:20px}.logo{left:16px;top:20px;width:145px}}
+
+.password-field .password-toggle{position:absolute;top:50%;right:5px;bottom:auto;transform:translateY(-50%);display:grid;place-items:center;width:38px;height:36px;padding:0;margin:0;background:transparent;color:#64748b;border:1px solid transparent;border-radius:6px;animation:none;transition:background .2s,color .2s;outline:none;box-shadow:none}
+.password-field .password-toggle:hover,.password-field .password-toggle:focus-visible{background:#eff6ff;color:#2563eb;border-color:transparent;outline:none;box-shadow:none}
+.password-toggle svg{width:20px;height:20px;pointer-events:none}
+.password-toggle .eye-on{display:none}.password-toggle .eye-off{display:block}
+.password-toggle[aria-pressed="true"] .eye-on{display:block}.password-toggle[aria-pressed="true"] .eye-off{display:none}
+</style>
+</head>
+<body>
+  <img class="logo" src="logo.png" alt="SiteUncoded">
+  <button id="myProfile" type="button"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="7.5" r="4"/><path d="M6 20v-2a6 6 0 0 1 12 0v2"/></svg>My Profile</button>
+  <h1>Welcome to <span class="brand">SiteUncoded</span></h1>
+  <p>Create your own website without writing a single line of code.</p>
+  <button id="getStarted" type="button">Get Started</button>
+
+  <dialog id="startDialog" aria-labelledby="dialogTitle">
+    <div class="dialog-header">
+      <img class="dialog-logo" src="logo.png" alt="SiteUncoded">
+      <button class="close-button" id="closeDialog" type="button" aria-label="Close">&times;</button>
+    </div>
+    <section id="chooseMode">
+      <h2 id="dialogTitle" tabindex="-1" autofocus>Let's create your website</h2>
+      <p>Choose how you want to get started.</p>
+      <p id="choiceSessionError" role="alert"></p>
+      <div class="options">
+        <div class="option">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z M14 2v6h6 M12 12v6 M9 15h6"/>
+          </svg>
+          <h3>Start from Scratch</h3>
+          <p>Build your website from a blank page.</p>
+          <button id="createWebsite" type="button">Create Website</button>
+        </div>
+        <div class="option">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="3" width="18" height="18" rx="2"/>
+            <path d="M3 9h18 M9 9v12"/>
+          </svg>
+          <h3>Use a Template</h3>
+          <p>Customize a prebuilt website.</p>
+          <button id="browseTemplates" type="button">Browse Templates</button>
+        </div>
+      </div>
+
+    </section>
+    <section class="next-step" id="templateUnavailable" hidden>
+      <h2 id="templateTitle" tabindex="-1">Templates are currently unavailable.</h2>
+      <button id="templateBack" class="back-button" type="button">← Go Back</button>
+    </section>
+    <section class="next-step" id="nextStep" hidden>
+      <h2 id="nextTitle" tabindex="-1">Welcome to SiteUncoded</h2>
+      <p id="nextDescription">Sign in or create an account to continue.</p>
+      <div class="auth-tabs" id="authTabs">
+        <button id="signInTab" type="button" aria-pressed="true">Sign In</button>
+        <button id="signUpTab" type="button" aria-pressed="false">Sign Up</button>
+      </div>
+      <form id="authForm" novalidate>
+        <div id="usernameGroup" hidden>
+          <label for="username">Username</label>
+          <input id="username" type="text" autocomplete="username" placeholder="Enter your username" minlength="3" maxlength="12" disabled>
+        </div>
+        <label for="email">Email</label>
+        <input id="email" type="text" inputmode="email" autocapitalize="none" spellcheck="false" autocomplete="email" placeholder="you@example.com" required>
+        <label for="password">Password</label>
+        <div class="password-field">
+          <input id="password" type="password" autocomplete="current-password" placeholder="Enter your password" required>
+          <button class="password-toggle" type="button" data-password="password" aria-controls="password" aria-label="Show password" title="Show password" aria-pressed="false"><svg class="eye-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg><svg class="eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18M10.7 5.1c.43-.06.86-.1 1.3-.1 6 0 10 7 10 7a17.1 17.1 0 0 1-3.25 3.75M6.12 6.16A17.4 17.4 0 0 0 2 12s4 7 10 7a10.9 10.9 0 0 0 4.5-1"/><path d="M10 10a3 3 0 0 0 4 4"/></svg></button>
+        </div>
+        <div id="confirmGroup" hidden>
+          <label for="confirmPassword">Confirm password</label>
+          <div class="password-field">
+            <input id="confirmPassword" type="password" autocomplete="new-password" placeholder="Confirm your password">
+            <button class="password-toggle" type="button" data-password="confirmPassword" aria-controls="confirmPassword" aria-label="Show confirmation password" title="Show confirmation password" aria-pressed="false"><svg class="eye-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg><svg class="eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18M10.7 5.1c.43-.06.86-.1 1.3-.1 6 0 10 7 10 7a17.1 17.1 0 0 1-3.25 3.75M6.12 6.16A17.4 17.4 0 0 0 2 12s4 7 10 7a10.9 10.9 0 0 0 4.5-1"/><path d="M10 10a3 3 0 0 0 4 4"/></svg></button>
+          </div>
+        </div>
+        <div class="human-verification" id="humanVerification" hidden>
+          <div class="human-check">
+            <button id="humanVerified" type="button" data-state="idle" aria-label="Verify that you are human"><span class="verification-pulse" aria-hidden="true"></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg></button>
+            <span id="humanLabel" aria-live="polite">I'm not a robot</span>
+          </div>
+          <div class="verification-brand">
+            <img src="logo.png" alt="SiteUncoded">
+            <span>Human verification</span>
+          </div>
+        </div>
+        <button id="authSubmit" type="submit">Sign In</button>
+        <button id="forgotPassword" type="button" disabled>Forgot Password?</button>
+      </form>
+      <p id="authStatus" role="status" aria-live="polite"></p>
+      <button id="goBack" class="back-button" type="button">← Go Back</button>
+    </section>
+  </dialog>
+
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2"></script>
+  <script>
+    const SUPABASE_URL = 'https://artbrnikloceimvbuuyv.supabase.co';
+    const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_BJmjyFTYXPAy7S37aO-eVA_pDUR1lKP';
+    const el = id => document.getElementById(id);
+    const start = el('getStarted');
+    const dialog = el('startDialog');
+    const choose = el('chooseMode');
+    const next = el('nextStep');
+    const form = el('authForm');
+    const status = el('authStatus');
+    const submit = el('authSubmit');
+    const humanCheck = el('humanVerified');
+    let client = null;
+    let mode = 'signin';
+    let selected = 'scratch';
+    let busy = false;
+    let attempt = 0;
+    let verificationState = 'idle';
+    let verificationTimer = null;
+
+    function setPasswordVisibility(field, visible) {
+      const input = el(field);
+      const toggle = document.querySelector(`[data-password="${field}"]`);
+      input.type = visible ? 'text' : 'password';
+      toggle.setAttribute('aria-pressed', String(visible));
+      toggle.setAttribute('aria-label', `${visible ? 'Hide' : 'Show'} ${field === 'confirmPassword' ? 'confirmation password' : 'password'}`);
+      toggle.title = toggle.getAttribute('aria-label');
+    }
+
+    function hidePasswords() {
+      setPasswordVisibility('password', false);
+      setPasswordVisibility('confirmPassword', false);
+    }
+
+    document.querySelectorAll('.password-toggle').forEach(toggle => {
+      toggle.addEventListener('click', () => {
+        const field = toggle.dataset.password;
+        setPasswordVisibility(field, el(field).type === 'password');
+      });
+    });
+
+    function syncVerification() {
+      const signup = mode === 'signup';
+      el('humanVerification').hidden = !signup;
+      submit.disabled = busy;
+      humanCheck.disabled = busy || verificationState !== 'idle';
+      humanCheck.dataset.state = verificationState;
+      humanCheck.setAttribute('aria-label', verificationState === 'verified' ? 'Verification complete' : verificationState === 'checking' ? 'Verifying' : 'Verify that you are human');
+      el('humanLabel').textContent = verificationState === 'checking' ? 'Verifying…' : verificationState === 'verified' ? 'Verified' : "I'm not a robot";
+    }
+
+    function resetVerification() {
+      clearTimeout(verificationTimer);
+      verificationTimer = null;
+      verificationState = 'idle';
+      syncVerification();
+    }
+
+    humanCheck.addEventListener('click', () => {
+      if (busy || mode !== 'signup' || verificationState !== 'idle') return;
+      clearFieldFeedback('humanVerified');
+      verificationState = 'checking';
+      syncVerification();
+      verificationTimer = setTimeout(() => {
+        if (mode !== 'signup' || verificationState !== 'checking') return;
+        verificationState = 'verified';
+        verificationTimer = null;
+        syncVerification();
+      }, 2000);
+    });
+    form.addEventListener('reset', () => {
+      hidePasswords();
+      resetVerification();
+    });
+
+    function getClient() {
+      if (!SUPABASE_URL || !SUPABASE_PUBLISHABLE_KEY) throw new Error('SiteUncoded is not connected to Supabase yet.');
+      if (!window.supabase) throw new Error('Could not load authentication. Check your internet connection.');
+      if (!client) client = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+      return client;
+    }
+
+    const feedbackTimers = new Map();
+    function clearFieldFeedback(id) {
+      clearTimeout(feedbackTimers.get(id));
+      feedbackTimers.delete(id);
+      const input = el(id);
+      const feedback = el('feedback-' + id);
+      if (feedback) feedback.textContent = '';
+      input.removeAttribute('aria-invalid');
+      input.removeAttribute('aria-describedby');
+    }
+
+    function clearAllFeedback() {
+      ['username', 'email', 'password', 'confirmPassword', 'humanVerified'].forEach(clearFieldFeedback);
+      message('');
+    }
+
+    function invalidField(id, text) {
+      clearFieldFeedback(id);
+      const input = el(id);
+      let feedback = el('feedback-' + id);
+      if (!feedback) {
+        feedback = document.createElement('div');
+        feedback.id = 'feedback-' + id;
+        feedback.className = 'feedback-line';
+        feedback.setAttribute('role', 'alert');
+        (input.closest('.password-field, .human-verification') || input).insertAdjacentElement('afterend', feedback);
+      }
+      feedback.textContent = text;
+      input.setAttribute('aria-invalid', 'true');
+      input.setAttribute('aria-describedby', feedback.id);
+        feedbackTimers.set(id, setTimeout(() => clearFieldFeedback(id), 3000));
+      return false;
+    }
+
+    ['username', 'email', 'password', 'confirmPassword'].forEach(id => {
+      el(id).addEventListener('input', () => {
+        clearFieldFeedback(id);
+        if (id === 'password') clearFieldFeedback('confirmPassword');
+        message('');
+      });
+    });
+
+    let authMessageTimer,choiceMessageTimer;
+    function choiceMessage(text){clearTimeout(choiceMessageTimer);el('choiceSessionError').textContent=text;if(text)choiceMessageTimer=setTimeout(()=>choiceMessage(''),3000)}
+    function message(text, error = false, pending = false) {
+      clearTimeout(authMessageTimer);
+      status.textContent = text;
+      status.dataset.error = String(error);
+      status.dataset.kind = pending ? 'pending' : error ? 'bad' : 'good';
+      if(text&&!pending)authMessageTimer=setTimeout(()=>message(''),3000);
+    }
+
+    function authErrorFeedback(error) {
+      const code = String(error?.code || '').toLowerCase();
+      const detail = String(error?.message || '').toLowerCase();
+      if (code === 'invalid_credentials' || /invalid login|invalid credentials/.test(detail)) return invalidField('password', 'Incorrect email or password.');
+      if (code === 'email_not_confirmed' || detail.includes('email not confirmed')) return invalidField('email', 'Please confirm your email address before signing in.');
+      if (code === 'email_exists' || code === 'user_already_exists' || /already registered|already exists/.test(detail)) return invalidField('email', 'This email is already registered.');
+      if (code === 'email_address_invalid' || (detail.includes('email') && /invalid|not valid/.test(detail))) return invalidField('email', 'Please enter a valid email address.');
+      if (code === 'weak_password' || /weak password|password should|password is too short/.test(detail)) return invalidField('password', 'Please choose a stronger password.');
+      if (/rate.limit|too many/.test(code + ' ' + detail)) return message('Too many attempts. Please try again later.', true);
+      message('Something went wrong. Please try again.', true);
+    }
+
+    function setBusy(value) {
+      busy = value;
+      syncVerification();
+      el('signInTab').disabled = value;
+      el('signUpTab').disabled = value;
+      el('goBack').disabled = value;
+
+    }
+
+    function setMode(value) {
+      hidePasswords();
+      mode = value;
+      resetVerification();
+      const signup = mode === 'signup';
+      el('signInTab').setAttribute('aria-pressed', String(!signup));
+      el('signUpTab').setAttribute('aria-pressed', String(signup));
+      el('usernameGroup').hidden = !signup;
+      el('username').required = signup;
+      el('username').disabled = !signup;
+      if (!signup) el('username').value = '';
+      el('confirmGroup').hidden = !signup;
+      el('forgotPassword').hidden = signup;
+      el('confirmPassword').required = signup;
+      el('confirmPassword').value = '';
+      el('password').autocomplete = signup ? 'new-password' : 'current-password';
+      el('password').minLength = signup ? 8 : 0;
+      submit.textContent = signup ? 'Create Account' : 'Sign In';
+      clearAllFeedback();
+    }
+
+    function resetDialog() {
+      choiceMessage('');
+      attempt++;
+      setBusy(false);
+      choose.hidden = false;
+      next.hidden = true;
+      el('templateUnavailable').hidden = true;
+      form.reset();
+      clearAllFeedback();
+      dialog.setAttribute('aria-labelledby', 'dialogTitle');
+    }
+
+    let redirecting = false;
+    let sessionCheck = null;
+
+    function goToBuilder() {
+      if (redirecting) return;
+      redirecting = true;
+      document.body.dataset.sessionCheck = 'pending';
+      window.location.replace(selected === 'profile' ? 'profile.html' : 'builder.html');
+    }
+
+    function checkSession() {
+      if (!sessionCheck) {
+        sessionCheck = (async () => {
+          const { data, error } = await getClient().auth.getSession();
+          if (error) throw error;
+          if (data.session) {
+            goToBuilder();
+            return true;
+          }
+          return false;
+        })().finally(() => { sessionCheck = null; });
+      }
+      return sessionCheck;
+    }
+
+    async function selectMode(value) {
+      if (busy || redirecting) return;
+      selected = value;
+      try { sessionStorage.setItem('siteuncoded-mode', value); } catch {}
+      const current = ++attempt;
+      choiceMessage('');
+      el('createWebsite').disabled = true;
+      el('browseTemplates').disabled = true;
+
+      try {
+        if (await checkSession()) return;
+        if (current !== attempt || !dialog.open || redirecting) return;
+        choose.hidden = true;
+        next.hidden = false;
+        el('nextTitle').textContent = 'Welcome to SiteUncoded';
+        el('nextDescription').textContent = 'Sign in or create an account to continue.';
+        el('authTabs').hidden = false;
+        form.hidden = false;
+        setMode('signin');
+        dialog.setAttribute('aria-labelledby', 'nextTitle');
+        el('nextTitle').focus();
+      } catch {
+        if (current === attempt && dialog.open) choiceMessage('Unable to check your session. Please try again.');
+      } finally {
+        el('createWebsite').disabled = false;
+        el('browseTemplates').disabled = false;
+
+      }
+    }
+
+    start.addEventListener('click', () => {
+      if (redirecting || dialog.open) return;
+      resetDialog();
+      choiceMessage('');
+      dialog.showModal();
+    });
+    el('closeDialog').addEventListener('click', () => { if (!busy) dialog.close(); });
+    dialog.addEventListener('cancel', event => { if (busy) event.preventDefault(); });
+    dialog.addEventListener('close', () => { resetDialog(); });
+    dialog.addEventListener('click', event => {
+      if (busy || event.target !== dialog) return;
+      const b = dialog.getBoundingClientRect();
+      if (event.clientX < b.left || event.clientX > b.right || event.clientY < b.top || event.clientY > b.bottom) dialog.close();
+    });
+    el('createWebsite').addEventListener('click', () => selectMode('scratch'));
+
+    function openProfileAuth() { if (redirecting || dialog.open) return; resetDialog(); choiceMessage(''); dialog.showModal(); selectMode('profile'); }
+    el('myProfile').addEventListener('click', openProfileAuth);
+    window.addEventListener('DOMContentLoaded', () => { if (new URLSearchParams(location.search).get('profile') === '1') openProfileAuth(); });
+    el('browseTemplates').addEventListener('click', () => {
+      if (busy || redirecting) return;
+      choiceMessage('');
+      choose.hidden = true;
+      next.hidden = true;
+      el('templateUnavailable').hidden = false;
+      dialog.setAttribute('aria-labelledby', 'templateTitle');
+      el('templateTitle').focus();
+    });
+    el('templateBack').addEventListener('click', () => { resetDialog(); el('dialogTitle').focus({preventScroll: true}); });
+    el('goBack').addEventListener('click', () => { resetDialog(); el('dialogTitle').focus({preventScroll: true}); });
+    el('signInTab').addEventListener('click', () => setMode('signin'));
+    el('signUpTab').addEventListener('click', () => setMode('signup'));
+
+    form.addEventListener('submit', async event => {
+      event.preventDefault();
+      if (busy) return;
+      clearAllFeedback();
+      const username = el('username').value.trim();
+      const email = el('email').value.trim();
+      const password = el('password').value;
+      if (mode === 'signup' && !username) return invalidField('username', 'Enter your username.');
+      if (mode === 'signup' && (username.length < 3 || username.length > 12)) return invalidField('username', 'Username must be 3–12 characters.');
+      if (!email) return invalidField('email', 'Enter your email address.');
+      if (!/@.+/.test(email)) return invalidField('email', 'Please enter a valid email address.');
+      if (!password) return invalidField('password', 'Enter your password.');
+      if (mode === 'signup' && password.length < 8) return invalidField('password', 'Password must be at least 8 characters.');
+      if (mode === 'signup' && password !== el('confirmPassword').value) return invalidField('confirmPassword', 'Passwords do not match.');
+      if (mode === 'signup' && verificationState !== 'verified') return invalidField('humanVerified', 'Please verify that you are a human.');
+      setBusy(true);
+      submit.textContent = mode === 'signup' ? 'Creating account...' : 'Signing in...';
+      submit.setAttribute('aria-busy', 'true');
+      attempt++;
+      try {
+        const auth = getClient().auth;
+        const result = mode === 'signup' ? await auth.signUp({ email, password, options: { data: { username } } }) : await auth.signInWithPassword({ email, password });
+        if (result.error) throw result.error;
+        if (result.data.session) goToBuilder();
+        else if (mode === 'signup') {
+          form.reset();
+          setMode('signin');
+          message('Check your email for a confirmation link, then sign in.');
+        } else message('Unable to sign in. Please try again.', true);
+      } catch (error) {
+        authErrorFeedback(error);
+      } finally {
+        resetVerification();
+        setBusy(false);
+        submit.textContent = mode === 'signup' ? 'Create Account' : 'Sign In';
+        submit.removeAttribute('aria-busy');
+      }
+    });
+
+    window.addEventListener('pageshow', event => {
+      if (event.persisted) {
+        redirecting = false;
+        delete document.body.dataset.sessionCheck;
+        if (dialog.open) dialog.close();
+        resetDialog();
+      }
+    });
+  </script>
+
+<script>
+(()=>{let last=0,working=false;async function record(){if(document.visibilityState!=='visible'||working||Date.now()-last<30000)return;working=true;try{const c=getClient();if(!c)return;const {data}=await c.auth.getSession();if(!data?.session)return;const {error}=await c.rpc('siteuncoded_record_activity');if(!error)last=Date.now()}catch{}finally{working=false}}window.addEventListener('load',record);window.addEventListener('pageshow',record);document.addEventListener('visibilitychange',record);setInterval(record,120000)})();
+</script>
+</body>
+</html>
