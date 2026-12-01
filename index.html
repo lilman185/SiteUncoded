@@ -358,8 +358,52 @@
 .password-toggle svg{width:20px;height:20px;pointer-events:none}
 .password-toggle .eye-on{display:none}.password-toggle .eye-off{display:block}
 .password-toggle[aria-pressed="true"] .eye-on{display:block}.password-toggle[aria-pressed="true"] .eye-off{display:none}
+
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: #2563eb transparent;
+  }
+}
+@supports selector(::-webkit-scrollbar) {
+  *::-webkit-scrollbar {
+    width: 12px;
+    height: 12px;
+    background: transparent;
+  }
+  *::-webkit-scrollbar-track {
+    background: transparent;
+    border-radius: 999px;
+  }
+  *::-webkit-scrollbar-thumb {
+    background: #2563eb;
+    border: 3px solid transparent;
+    background-clip: padding-box;
+    border-radius: 999px;
+  }
+  *::-webkit-scrollbar-thumb:hover {
+    background-color: #1d4ed8;
+  }
+  *::-webkit-scrollbar-thumb:active {
+    background-color: #1e40af;
+  }
+  *::-webkit-scrollbar-button {
+    display: none;
+    width: 0;
+    height: 0;
+  }
+  *::-webkit-scrollbar-corner,
+  *::-webkit-resizer {
+    background: transparent;
+  }
+  dialog::-webkit-scrollbar-track:vertical {
+    margin-block: 8px;
+  }
+  dialog::-webkit-scrollbar-track:horizontal {
+    margin-inline: 8px;
+  }
+}
 </style>
-<link rel="stylesheet" href="scrollbars.css">
 </head>
 <body>
   <img class="logo" src="logo.png" alt="SiteUncoded">
