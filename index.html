@@ -403,9 +403,34 @@
     margin-inline: 8px;
   }
 }
+
+.profile-loading{display:none;position:fixed;inset:0;z-index:9999;background:#fff;padding:24px;place-items:center;box-sizing:border-box}
+.opening-profile,.opening-profile body{background:#fff;overflow:hidden}
+.opening-profile body>:not(#profileLoading){visibility:hidden}
+.opening-profile #profileLoading{display:grid;visibility:visible}
+.profile-loading-content{display:flex;flex-direction:column;align-items:center;gap:22px;text-align:center;font-family:Arial,sans-serif}
+.profile-loading-logo{width:190px;max-width:70vw;height:auto;display:block}
+.profile-loading-spinner{width:38px;height:38px;box-sizing:border-box;border:3px solid #dbeafe;border-top-color:#2563eb;border-radius:50%;animation:profile-spin .8s linear infinite}
+#profileLoadingTitle{font-size:18px;font-weight:600;margin:0;color:#111827}
+#profileLoadingError{color:#b91c1c;max-width:400px;margin:0;line-height:1.5}
+#profileLoadingActions{display:flex;gap:8px;justify-content:center}
+#profileLoading [hidden]{display:none!important}
+@keyframes profile-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.profile-loading-spinner{animation:none;border-color:#2563eb}}
+
+.opening-profile body[data-session-check="pending"]{visibility:visible}
+
+#actionLoading{position:fixed;inset:0;margin:0;width:100%;height:100%;max-width:none;max-height:none;border:0;border-radius:0;padding:24px;background:#fff;box-shadow:none;overflow:hidden;box-sizing:border-box;animation:none;transform:none;opacity:1;color:#111827}
+#actionLoading[open]{display:grid;place-items:center;animation:none}
+#actionLoading::backdrop{background:#fff;backdrop-filter:none}
+#actionLoadingTitle{font-size:18px;font-weight:600;margin:0;color:#111827;outline:none;box-shadow:none}
 </style>
+<link rel="stylesheet" href="desktop.css"><script src="desktop.js"></script>
 </head>
 <body>
+<dialog id="actionLoading" aria-labelledby="actionLoadingTitle"><div class="profile-loading-content"><img class="profile-loading-logo" src="logo.png" alt="SiteUncoded"><div class="profile-loading-spinner" aria-hidden="true"></div><h2 id="actionLoadingTitle" role="status" aria-live="polite" tabindex="-1" autofocus>Loading...</h2></div></dialog>
+<script>(()=>{const screen=document.getElementById('actionLoading'),title=document.getElementById('actionLoadingTitle');screen.addEventListener('cancel',event=>event.preventDefault());window.showActionLoading=text=>{title.textContent=text;if(!screen.open)screen.showModal();return new Promise(resolve=>{let timer=setTimeout(resolve,100);requestAnimationFrame(()=>requestAnimationFrame(()=>{clearTimeout(timer);resolve()}))})};window.hideActionLoading=()=>{if(screen.open)screen.close()};window.addEventListener('pageshow',event=>{if(event.persisted)window.hideActionLoading()})})();</script>
+<div id="profileLoading" class="profile-loading"><div class="profile-loading-content"><img class="profile-loading-logo" src="logo.png" alt="SiteUncoded"><div id="profileLoadingSpinner" class="profile-loading-spinner" aria-hidden="true"></div><h2 id="profileLoadingTitle" role="status" aria-live="polite">Loading profile...</h2></div></div>
   <img class="logo" src="logo.png" alt="SiteUncoded">
   <button id="myProfile" type="button"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="7.5" r="4"/><path d="M6 20v-2a6 6 0 0 1 12 0v2"/></svg>My Profile</button>
   <h1>Welcome to <span class="brand">SiteUncoded</span></h1>
@@ -685,8 +710,13 @@
     function goToBuilder() {
       if (redirecting) return;
       redirecting = true;
-      document.body.dataset.sessionCheck = 'pending';
-      window.location.replace(selected === 'profile' ? 'profile.html' : 'builder.html');
+      if (selected === 'profile') {
+        void showActionLoading('Loading profile...');
+        window.location.replace('profile.html');
+      } else {
+        void showActionLoading('Creating website...');
+        window.location.replace('builder.html?new=1');
+      }
     }
 
     function checkSession() {
@@ -704,6 +734,18 @@
       return sessionCheck;
     }
 
+    function showAuthForm() {
+      choose.hidden = true;
+      next.hidden = false;
+      el('nextTitle').textContent = 'Welcome to SiteUncoded';
+      el('nextDescription').textContent = 'Sign in or create an account to continue.';
+      el('authTabs').hidden = false;
+      form.hidden = false;
+      setMode('signin');
+      dialog.setAttribute('aria-labelledby', 'nextTitle');
+      if (dialog.open) el('nextTitle').focus();
+    }
+
     async function selectMode(value) {
       if (busy || redirecting) return;
       selected = value;
@@ -712,24 +754,19 @@
       choiceMessage('');
       el('createWebsite').disabled = true;
       el('browseTemplates').disabled = true;
+      setBusy(true);
 
       try {
+        await showActionLoading(value === 'profile' ? 'Loading profile...' : 'Creating website...');
         if (await checkSession()) return;
         if (current !== attempt || !dialog.open || redirecting) return;
-        choose.hidden = true;
-        next.hidden = false;
-        el('nextTitle').textContent = 'Welcome to SiteUncoded';
-        el('nextDescription').textContent = 'Sign in or create an account to continue.';
-        el('authTabs').hidden = false;
-        form.hidden = false;
-        setMode('signin');
-        dialog.setAttribute('aria-labelledby', 'nextTitle');
-        el('nextTitle').focus();
+        showAuthForm();
       } catch {
         if (current === attempt && dialog.open) choiceMessage('Unable to check your session. Please try again.');
       } finally {
         el('createWebsite').disabled = false;
         el('browseTemplates').disabled = false;
+        if (!redirecting) { hideActionLoading(); setBusy(false); }
 
       }
     }
@@ -750,9 +787,42 @@
     });
     el('createWebsite').addEventListener('click', () => selectMode('scratch'));
 
-    function openProfileAuth() { if (redirecting || dialog.open) return; resetDialog(); choiceMessage(''); dialog.showModal(); selectMode('profile'); }
-    el('myProfile').addEventListener('click', openProfileAuth);
-    window.addEventListener('DOMContentLoaded', () => { if (new URLSearchParams(location.search).get('profile') === '1') openProfileAuth(); });
+    let profileChecking = false;
+    async function openProfileAuth(returning = false) {
+      if (redirecting || dialog.open || profileChecking || busy) return;
+      profileChecking = true;
+      selected = 'profile';
+      try { sessionStorage.setItem('siteuncoded-mode', selected); } catch {}
+      if (!returning) document.documentElement.classList.add('opening-profile');
+      el('myProfile').disabled = true;
+      try {
+        const { data, error } = await getClient().auth.getSession();
+        if (error) throw error;
+        if (data.session) {
+          redirecting = true;
+          document.documentElement.classList.add('opening-profile');
+          location.replace('profile.html');
+          return;
+        }
+        resetDialog();
+        showAuthForm();
+        document.documentElement.classList.remove('opening-profile');
+        dialog.showModal();
+        el('nextTitle').focus();
+      } catch {
+        resetDialog();
+        showAuthForm();
+        document.documentElement.classList.remove('opening-profile');
+        dialog.showModal();
+        message('Unable to check your session. Please try again.', true);
+      } finally {
+        profileChecking = false;
+        el('myProfile').disabled = false;
+        if (!redirecting) document.documentElement.classList.remove('opening-profile');
+      }
+    }
+    el('myProfile').addEventListener('click', () => openProfileAuth());
+    window.addEventListener('DOMContentLoaded', () => { if (!document.documentElement.classList.contains('desktop-only') && new URLSearchParams(location.search).get('profile') === '1') { try { const url = new URL(location.href); url.searchParams.delete('profile'); history.replaceState(null, '', url); } catch {} openProfileAuth(true); } });
     el('browseTemplates').addEventListener('click', () => {
       if (busy || redirecting) return;
       choiceMessage('');
@@ -787,18 +857,22 @@
       submit.setAttribute('aria-busy', 'true');
       attempt++;
       try {
+        await showActionLoading(mode === 'signup' ? 'Creating account...' : 'Signing in...');
         const auth = getClient().auth;
         const result = mode === 'signup' ? await auth.signUp({ email, password, options: { data: { username } } }) : await auth.signInWithPassword({ email, password });
         if (result.error) throw result.error;
         if (result.data.session) goToBuilder();
         else if (mode === 'signup') {
+          hideActionLoading();
           form.reset();
           setMode('signin');
           message('Check your email for a confirmation link, then sign in.');
         } else message('Unable to sign in. Please try again.', true);
       } catch (error) {
+        hideActionLoading();
         authErrorFeedback(error);
       } finally {
+        if (!redirecting) hideActionLoading();
         resetVerification();
         setBusy(false);
         submit.textContent = mode === 'signup' ? 'Create Account' : 'Sign In';
@@ -809,6 +883,7 @@
     window.addEventListener('pageshow', event => {
       if (event.persisted) {
         redirecting = false;
+        document.documentElement.classList.remove('opening-profile');
         delete document.body.dataset.sessionCheck;
         if (dialog.open) dialog.close();
         resetDialog();
@@ -817,7 +892,7 @@
   </script>
 
 <script>
-(()=>{let last=0,working=false;async function record(){if(document.visibilityState!=='visible'||working||Date.now()-last<30000)return;working=true;try{const c=getClient();if(!c)return;const {data}=await c.auth.getSession();if(!data?.session)return;const {error}=await c.rpc('siteuncoded_record_activity');if(!error)last=Date.now()}catch{}finally{working=false}}window.addEventListener('load',record);window.addEventListener('pageshow',record);document.addEventListener('visibilitychange',record);setInterval(record,120000)})();
+(()=>{let last=0,working=false;async function record(){if(document.documentElement.classList.contains('desktop-only')||document.visibilityState!=='visible'||working||Date.now()-last<30000)return;working=true;try{const c=getClient();if(!c)return;const {data}=await c.auth.getSession();if(!data?.session)return;const {error}=await c.rpc('siteuncoded_record_activity');if(!error)last=Date.now()}catch{}finally{working=false}}window.addEventListener('load',record);window.addEventListener('pageshow',record);document.addEventListener('visibilitychange',record);setInterval(record,120000)})();
 </script>
 </body>
 </html>
