@@ -256,12 +256,20 @@ body:not(.preview-mode) .block:hover{border-color:var(--blue)}
 </section>
 
 </main>
-<dialog id="unsavedDialog" aria-labelledby="unsavedTitle" aria-describedby="unsavedMessage"><h2 id="unsavedTitle" tabindex="-1" autofocus>Unsaved Changes</h2><p id="unsavedMessage">You have unsaved changes. Leave this website without saving?</p><div class="row-buttons"><button id="unsavedStay" type="button">Stay</button><button id="unsavedLeave" class="saved-confirm" type="button">Leave Without Saving</button></div></dialog>
-<dialog id="deletePageDialog" aria-labelledby="deletePageTitle"><h2 id="deletePageTitle" tabindex="-1" autofocus>Delete Page?</h2><p id="deletePageMessage"></p><div class="row-buttons"><button id="deletePageCancel" type="button">Cancel</button><button id="deletePageConfirm" class="saved-confirm" type="button">Delete Page</button></div></dialog>
+<dialog id="unsavedDialog" aria-labelledby="unsavedTitle" aria-describedby="unsavedMessage"><h2 id="unsavedTitle" tabindex="-1" autofocus>Unsaved Changes</h2><p id="unsavedMessage">Are you sure you want to discard your unsaved changes? This cannot be undone.</p><div class="row-buttons"><button id="unsavedStay" type="button">Stay</button><button id="unsavedLeave" class="saved-confirm" type="button">Leave Without Saving</button></div></dialog>
+<dialog id="deletePageDialog" aria-labelledby="deletePageTitle" aria-describedby="deletePageMessage"><h2 id="deletePageTitle" tabindex="-1" autofocus>Delete Page?</h2><p id="deletePageMessage"></p><div class="row-buttons"><button id="deletePageCancel" type="button">Cancel</button><button id="deletePageConfirm" class="saved-confirm" type="button">Delete Page</button></div></dialog>
+<dialog id="deleteElementDialog" aria-labelledby="deleteElementTitle" aria-describedby="deleteElementMessage">
+  <h2 id="deleteElementTitle" tabindex="-1" autofocus>Delete Element?</h2>
+  <p id="deleteElementMessage"></p>
+  <div class="row-buttons">
+    <button id="deleteElementCancel" type="button">Cancel</button>
+    <button id="deleteElementConfirm" class="saved-confirm" type="button">Delete Element</button>
+  </div>
+</dialog>
 <dialog id="pageBackgroundDialog" aria-labelledby="pageBackgroundTitle"><h2 id="pageBackgroundTitle" tabindex="-1" autofocus>Page Background</h2><div id="pageBackgroundProperties"></div><div class="row-buttons"><button id="cancelPageBackground" type="button">Cancel Changes</button><button id="applyPageBackground" type="button" class="primary">Done</button></div></dialog>
 <dialog id="editDialog" aria-label="Edit element"><div id="elementProperties"></div><div class="row-buttons"><button id="cancelEdit" type="button">Cancel Changes</button><button id="closeEdit" type="button" class="primary">Done</button></div></dialog>
 <dialog id="exportLoading" aria-labelledby="exportLoadingTitle"><div class="export-loading-content" role="status" aria-live="polite"><img class="export-loading-logo" src="logo.png" alt="SiteUncoded"><div class="export-spinner" aria-hidden="true"></div><h2 id="exportLoadingTitle" tabindex="-1" autofocus>Exporting website...</h2></div></dialog>
-<dialog id="savedDeleteDialog"><h2>Delete Website?</h2><p id="savedDeleteMessage"></p><p id="savedDeleteError" role="alert" style="color:#b91c1c"></p><div class="row-buttons"><button id="savedDeleteCancel" type="button">Cancel</button><button id="savedDeleteConfirm" type="button" class="saved-confirm">Delete Website</button></div></dialog><dialog id="savedDialog" aria-labelledby="savedTitle"><h2 id="savedTitle" tabindex="-1" autofocus>My Websites</h2><p id="savedError" role="alert"></p><div id="savedList" class="saved-list" aria-live="polite"></div><div class="row-buttons"><button id="savedBack" type="button">Go Back</button><button id="savedNew" class="primary" type="button">New Website</button></div></dialog>
+<dialog id="savedDeleteDialog" aria-labelledby="savedDeleteTitle" aria-describedby="savedDeleteMessage"><h2 id="savedDeleteTitle" tabindex="-1" autofocus>Delete Website?</h2><p id="savedDeleteMessage"></p><p id="savedDeleteError" role="alert" style="color:#b91c1c"></p><div class="row-buttons"><button id="savedDeleteCancel" type="button">Cancel</button><button id="savedDeleteConfirm" type="button" class="saved-confirm">Delete Website</button></div></dialog><dialog id="savedDialog" aria-labelledby="savedTitle"><h2 id="savedTitle" tabindex="-1" autofocus>My Websites</h2><p id="savedError" role="alert"></p><div id="savedList" class="saved-list" aria-live="polite"></div><div class="row-buttons"><button id="savedBack" type="button">Go Back</button><button id="savedNew" class="primary" type="button">New Website</button></div></dialog>
 <div id="saveStatus" class="save-status" role="status" aria-live="polite" hidden></div>
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2"></script>
 <script>
@@ -328,12 +336,52 @@ function goToPage(id){if(id===state.page||!state.pages.some(p=>p.id===id))return
 function changePage(id){if(!state.pages.some(p=>p.id===id))return;state.page=id;selected=null;render();if(previewing)window.scrollTo(0,0)}
 $('pageSelect').onchange=()=>goToPage($('pageSelect').value);
 $('addPage').onclick=()=>{if(previewing)return;return runEditorAction(()=>{let n=1;while(state.pages.some(p=>p.id==='page-'+n||p.name==='Page '+n))n++;const id='page-'+n;commit();state.pages.push({id,name:'Page '+n,background:'#ffffff',blocks:[]});changePage(id)})};
-let deletePageTarget=null;
-$('deletePage').onclick=()=>{if(previewing||state.pages.length<=1)return;const page=activePage();deletePageTarget=page.id;$('deletePageMessage').textContent=`Delete ${page.name} and all of its elements?`;if(!$('deletePageDialog').open)$('deletePageDialog').showModal()};
-$('deletePageCancel').onclick=()=>{$('deletePageDialog').close()};
-$('deletePageDialog').addEventListener('cancel',e=>{if($('deletePageConfirm').disabled)e.preventDefault()});
-$('deletePageDialog').addEventListener('close',()=>{deletePageTarget=null});
-$('deletePageConfirm').onclick=async()=>{const button=$('deletePageConfirm'),cancel=$('deletePageCancel'),id=deletePageTarget,index=state.pages.findIndex(p=>p.id===id);if(button.disabled)return;if(previewing||state.pages.length<=1||index<0){$('deletePageDialog').close();return}button.disabled=cancel.disabled=true;button.textContent='Deleting...';button.setAttribute('aria-busy','true');try{await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));commit();state.pages.splice(index,1);for(const page of state.pages)for(const block of page.blocks)if(block.destination===id)block.destination='';if(state.page===id)state.page=state.pages[Math.min(index,state.pages.length-1)].id;selected=null;render();$('deletePageDialog').close()}finally{button.disabled=cancel.disabled=false;button.textContent='Delete Page';button.removeAttribute('aria-busy')}};
+let deletePageTarget = null;
+const deletePageDialog = $('deletePageDialog');
+
+$('deletePage').onclick = () => {
+  if (previewing || state.pages.length <= 1 || deletePageDialog.open) return;
+  deletePageTarget = activePage();
+  $('deletePageMessage').textContent = `Are you sure you want to delete ${deletePageTarget.name} and all of its elements?`;
+  deletePageDialog.showModal();
+};
+$('deletePageCancel').onclick = () => deletePageDialog.close();
+deletePageDialog.addEventListener('cancel', event => {
+  if ($('deletePageConfirm').disabled) event.preventDefault();
+});
+deletePageDialog.addEventListener('close', () => {
+  if (!deletePageDialog.open) deletePageTarget = null;
+});
+$('deletePageConfirm').onclick = async () => {
+  const button = $('deletePageConfirm');
+  if (!deletePageDialog.open || button.disabled) return;
+  const target = deletePageTarget;
+  const cancel = $('deletePageCancel');
+  button.disabled = cancel.disabled = true;
+  button.textContent = 'Deleting...';
+  button.setAttribute('aria-busy', 'true');
+  try {
+    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    const index = state.pages.indexOf(target);
+    if (index >= 0 && state.pages.length > 1 && !previewing) {
+      commit();
+      state.pages.splice(index, 1);
+      for (const page of state.pages) {
+        for (const block of page.blocks) {
+          if (block.destination === target.id) block.destination = '';
+        }
+      }
+      if (state.page === target.id) state.page = state.pages[Math.min(index, state.pages.length - 1)].id;
+      selected = null;
+      render();
+    }
+    deletePageDialog.close();
+  } finally {
+    button.disabled = cancel.disabled = false;
+    button.textContent = 'Delete Page';
+    button.removeAttribute('aria-busy');
+  }
+};
 const pageSelection=Symbol('page');
 let selected=null,device='desktop',previewing=false,undoStack=[],redoStack=[];
 const clone=value=>JSON.parse(JSON.stringify(value));
@@ -392,7 +440,73 @@ function showGuide(axis,position){const guide=document.createElement('div');guid
 function alignmentTargets(id,cw,ch){const canvas=$('canvas'),r=canvas.getBoundingClientRect(),xs=[cw/2,0,cw],ys=[ch/2,0,ch];for(const n of canvas.querySelectorAll('.block')){if(n.dataset.id===id)continue;const q=n.getBoundingClientRect(),x=q.left-r.left-canvas.clientLeft,y=q.top-r.top-canvas.clientTop;xs.push(x,x+q.width/2,x+q.width);ys.push(y,y+q.height/2,y+q.height)}return {xs,ys}}
 function snapPosition(x,y,w,h,cw,targets){clearGuides();function nearest(start,size,values,max){let best=null;for(const target of values)for(const offset of [size/2,0,size]){const delta=target-start-offset;const next=start+delta;if(Math.abs(delta)<=6&&next>=-0.01&&next<=max+.01&&(!best||Math.abs(delta)<Math.abs(best.delta)-.001))best={delta,target}}return best}const sx=nearest(x,w,targets.xs,cw-w),sy=nearest(y,h,targets.ys,Infinity);if(sx){x=Math.max(0,Math.min(cw-w,x+sx.delta));showGuide('x',sx.target)}if(sy){y=Math.max(0,y+sy.delta);showGuide('y',sy.target)}return {x,y}}
 function bindPointer(node,b){let drag=null;node.onpointermove=e=>{if(previewing)return;if(!drag){node.style.cursor=edgeCursor(edges(e,node));return}if(e.pointerId!==drag.pointer)return;const dx=e.clientX-drag.sx,dy=e.clientY-drag.sy;if(!drag.moved&&Math.hypot(dx,dy)<4)return;if(!drag.moved){drag.moved=true;commit()}const cw=drag.cw,o=drag.orig,ed=drag.edge;let x=o.x*cw,y=o.y,w=o.w*cw,h=o.h;if(isCircle(b)){const size=Math.min(w,h);w=h=size;if(ed.l||ed.r||ed.t||ed.b){const horizontal=ed.l?-dx:dx,vertical=ed.t?-dy:dy;const change=(ed.l||ed.r)&&(ed.t||ed.b)?(Math.abs(horizontal)>=Math.abs(vertical)?horizontal:vertical):(ed.l||ed.r?horizontal:vertical);const maxW=ed.l?x+size:cw-x;const maxH=ed.t?y+size:Infinity;const next=Math.max(1,Math.min(maxW,maxH,Math.max(24,size+change)));if(ed.l)x+=size-next;if(ed.t)y+=size-next;b.w=next/cw;b.h=next}else{x=Math.max(0,Math.min(cw-size,x+dx));y=Math.max(0,y+dy);({x,y}=snapPosition(x,y,size,size,cw,drag.targets))}b.x=x/cw;b.y=y;place(node,b);growCanvas();return}if(ed.l||ed.r||ed.t||ed.b){if(ed.l){const right=x+w;x=Math.max(0,Math.min(right-24,x+dx));w=right-x}if(ed.r)w=Math.max(24,Math.min(cw-x,w+dx));if(ed.t){const bottom=y+h;y=Math.max(0,Math.min(bottom-24,y+dy));h=bottom-y}if(ed.b)h=Math.max(24,h+dy);if('size'in b&&(ed.l||ed.r)&&(ed.t||ed.b)){b.size=Math.max(8,Math.min(180,Math.round(o.size*h/o.h)));node.firstElementChild.style.fontSize=b.size+'px'}}else{x=Math.max(0,Math.min(cw-w,x+dx));y=Math.max(0,y+dy);({x,y}=snapPosition(x,y,w,h,cw,drag.targets))}b.x=x/cw;b.y=y;b.w=w/cw;b.h=h;place(node,b);growCanvas()};node.onpointerdown=e=>{if(previewing||e.button!==0)return;e.stopPropagation();selectBlock(b.id);drag={pointer:e.pointerId,sx:e.clientX,sy:e.clientY,cw:canvasWidth(),orig:clone(b),edge:edges(e,node),targets:alignmentTargets(b.id,canvasWidth(),$('canvas').clientHeight),moved:false};node.setPointerCapture(e.pointerId)};const finish=e=>{if(!drag||drag.pointer!==e.pointerId)return;const moved=drag.moved;drag=null;clearGuides();if(node.hasPointerCapture(e.pointerId))node.releasePointerCapture(e.pointerId);if(moved){node.dataset.justMoved='1';setTimeout(()=>delete node.dataset.justMoved,350);historyButtons()}};node.onpointerup=finish;node.onpointercancel=finish;node.onlostpointercapture=finish}
-function drawCanvas(){const canvas=$('canvas');canvas.classList.toggle('selected',selected===pageSelection&&!previewing);canvas.replaceChildren();canvas.style.background=activePage().background;canvas.dataset.device=device;growCanvas();for(const [rank,b] of orderedBlocks(activePage()).entries()){const block=document.createElement('div');block.style.zIndex=String(rank);block.className='block'+(selected===b.id&&!previewing?' selected':'');block.dataset.id=b.id;if(b.type==='Search Bar')block.dataset.search='';place(block,b);block.append(content(b));block.tabIndex=previewing?-1:0;block.onclick=e=>{e.stopPropagation();if(!previewing)selectBlock(b.id)};block.ondblclick=e=>{if(previewing||block.dataset.justMoved)return;e.stopPropagation();openEdit(b.id)};block.onkeydown=e=>{if(!previewing&&e.target===block&&e.key==='Enter'){e.preventDefault();openEdit(b.id)}if(!previewing&&e.target===block&&(e.key==='Delete'||e.key==='Backspace')){e.preventDefault();void runEditorAction(()=>{commit();activePage().blocks=activePage().blocks.filter(x=>x.id!==b.id);selected=null;render()})}};bindPointer(block,b);canvas.append(block)}}
+let elementToDelete = null;
+
+function requestElementDeletion(element) {
+  const dialog = $('deleteElementDialog');
+  if (previewing || dialog.open) return;
+  elementToDelete = element;
+  const type = { Shapes: 'shape', Icons: 'icon' }[element.type] || element.type.toLowerCase();
+  $('deleteElementMessage').textContent = `Are you sure you want to delete this ${type} from ${activePage().name}?`;
+  dialog.showModal();
+}
+
+$('deleteElementCancel').onclick = () => $('deleteElementDialog').close();
+$('deleteElementDialog').addEventListener('close', () => {
+  if (!$('deleteElementDialog').open) elementToDelete = null;
+});
+$('deleteElementConfirm').onclick = () => {
+  const dialog = $('deleteElementDialog');
+  if (!dialog.open) return;
+  const page = activePage();
+  const index = page.blocks.indexOf(elementToDelete);
+  dialog.close();
+  if (previewing || index < 0) return;
+  commit();
+  page.blocks.splice(index, 1);
+  selected = null;
+  render();
+};
+
+function drawCanvas() {
+  const canvas = $('canvas');
+  canvas.classList.toggle('selected', selected === pageSelection && !previewing);
+  canvas.replaceChildren();
+  canvas.style.background = activePage().background;
+  canvas.dataset.device = device;
+  growCanvas();
+  for (const [rank, b] of orderedBlocks(activePage()).entries()) {
+    const block = document.createElement('div');
+    block.style.zIndex = String(rank);
+    block.className = 'block' + (selected === b.id && !previewing ? ' selected' : '');
+    block.dataset.id = b.id;
+    if (b.type === 'Search Bar') block.dataset.search = '';
+    place(block, b);
+    block.append(content(b));
+    block.tabIndex = previewing ? -1 : 0;
+    block.onclick = e => {
+      e.stopPropagation();
+      if (!previewing) selectBlock(b.id);
+    };
+    block.ondblclick = e => {
+      if (previewing || block.dataset.justMoved) return;
+      e.stopPropagation();
+      openEdit(b.id);
+    };
+    block.onkeydown = e => {
+      if (previewing || e.target !== block || e.isComposing) return;
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        openEdit(b.id);
+      } else if (e.key === 'Delete' || e.key === 'Backspace') {
+        e.preventDefault();
+        if (!e.repeat) requestElementDeletion(b);
+      }
+    };
+    bindPointer(block, b);
+    canvas.append(block);
+  }
+}
 $('canvas').onclick=e=>{if(!previewing&&e.target===$('canvas'))selectBlock(pageSelection)};
 document.addEventListener('pointerdown',e=>{if(previewing||e.button!==0||selected!==pageSelection||document.querySelector('dialog[open]'))return;if(!$('canvas').contains(e.target))selectBlock(null)},true);
 $('canvas').ondblclick=e=>{if(previewing||e.target!==$('canvas'))return;openPageBackground()};
@@ -469,8 +583,8 @@ $('websiteLoadingBack').onclick=()=>{if(projectLoading)return;if(openingFromList
 function clearSavedRoute(){try{const url=new URL(location.href);url.searchParams.delete('saved');url.searchParams.delete('website');history.replaceState(null,'',url)}catch{}}
 let savedDeleteTarget=null;
 function savedDate(value){if(!value)return 'Not recorded';const date=new Date(value);return Number.isNaN(date.getTime())?'Not recorded':date.toLocaleString()}
-async function showSavedWebsites(useLoader=true){const dialog=$('savedDialog'),list=$('savedList');if(!dialog.open)dialog.showModal();savedError('');list.textContent='Loading websites...';try{const load=async()=>{const {client,user}=await projectAccount();const {data,error}=await client.from('saved_websites').select('id,name,created_at,updated_at').eq('user_id',user.id).order('updated_at',{ascending:false});if(error)throw error;list.replaceChildren();if(!data.length){list.textContent='No saved websites yet';return}for(const website of data){const row=document.createElement('div');row.className='saved-row';const button=document.createElement('button');button.className='saved-item';button.type='button';const title=document.createElement('strong'),created=document.createElement('small'),edited=document.createElement('small');title.textContent=website.name;created.textContent='Created: '+savedDate(website.created_at);edited.textContent='Last Edited: '+savedDate(website.updated_at);button.append(title,created,edited);button.onclick=()=>openSavedWebsite(website.id);const remove=document.createElement('button');remove.className='saved-remove';remove.type='button';remove.textContent='Delete Website';remove.onclick=()=>{savedDeleteTarget=website;$('savedDeleteMessage').textContent=`Permanently delete ${website.name}? This cannot be undone.`;$('savedDeleteError').textContent='';$('savedDeleteDialog').showModal()};row.append(button,remove);list.append(row)}};if(useLoader)await withBuilderLoading('Loading websites...',load);else await load()}catch(error){list.textContent='—';savedError('')}}
-$('savedDeleteCancel').onclick=()=>{$('savedDeleteDialog').close()};$('savedDeleteDialog').addEventListener('close',()=>{savedDeleteTarget=null;$('savedDeleteError').textContent=''});$('savedDeleteDialog').addEventListener('cancel',e=>{if($('savedDeleteConfirm').disabled)e.preventDefault()});$('savedDeleteConfirm').onclick=async()=>{if(!savedDeleteTarget||$('savedDeleteConfirm').disabled)return;const button=$('savedDeleteConfirm');button.disabled=$('savedDeleteCancel').disabled=true;button.textContent='Deleting...';button.setAttribute('aria-busy','true');try{const {client,user}=await projectAccount();const id=savedDeleteTarget.id;const {data,error}=await client.from('saved_websites').delete().eq('id',id).eq('user_id',user.id).select('id').single();if(error||!data)throw error||new Error('Website could not be deleted.');if(projectId===id){projectId=null;projectOwner=null;savedContent=null}$('savedDeleteDialog').close();await showSavedWebsites(false)}catch(e){$('savedDeleteError').textContent=''}finally{button.disabled=$('savedDeleteCancel').disabled=false;button.textContent='Delete Website';button.removeAttribute('aria-busy')}};
+async function showSavedWebsites(useLoader=true){const dialog=$('savedDialog'),list=$('savedList');if(!dialog.open)dialog.showModal();savedError('');list.textContent='Loading websites...';try{const load=async()=>{const {client,user}=await projectAccount();const {data,error}=await client.from('saved_websites').select('id,name,created_at,updated_at').eq('user_id',user.id).order('updated_at',{ascending:false});if(error)throw error;list.replaceChildren();if(!data.length){list.textContent='No saved websites yet';return}for(const website of data){const row=document.createElement('div');row.className='saved-row';const button=document.createElement('button');button.className='saved-item';button.type='button';const title=document.createElement('strong'),created=document.createElement('small'),edited=document.createElement('small');title.textContent=website.name;created.textContent='Created: '+savedDate(website.created_at);edited.textContent='Last Edited: '+savedDate(website.updated_at);button.append(title,created,edited);button.onclick=()=>openSavedWebsite(website.id);const remove=document.createElement('button');remove.className='saved-remove';remove.type='button';remove.textContent='Delete Website';remove.onclick=()=>{if($('savedDeleteDialog').open)return;savedDeleteTarget=website;$('savedDeleteMessage').textContent=`Are you sure you want to delete “${website.name}”? This cannot be undone.`;$('savedDeleteError').textContent='';$('savedDeleteDialog').showModal()};row.append(button,remove);list.append(row)}};if(useLoader)await withBuilderLoading('Loading websites...',load);else await load()}catch(error){list.textContent='—';savedError('')}}
+$('savedDeleteCancel').onclick=()=>{$('savedDeleteDialog').close()};$('savedDeleteDialog').addEventListener('close',()=>{savedDeleteTarget=null;$('savedDeleteError').textContent=''});$('savedDeleteDialog').addEventListener('cancel',e=>{if($('savedDeleteConfirm').disabled)e.preventDefault()});$('savedDeleteConfirm').onclick=async()=>{if(!$('savedDeleteDialog').open||!savedDeleteTarget||$('savedDeleteConfirm').disabled)return;const button=$('savedDeleteConfirm');button.disabled=$('savedDeleteCancel').disabled=true;button.textContent='Deleting...';button.setAttribute('aria-busy','true');try{const {client,user}=await projectAccount();const id=savedDeleteTarget.id;const {data,error}=await client.from('saved_websites').delete().eq('id',id).eq('user_id',user.id).select('id').single();if(error||!data)throw error||new Error('Website could not be deleted.');if(projectId===id){projectId=null;projectOwner=null;savedContent=null}$('savedDeleteDialog').close();await showSavedWebsites(false)}catch(e){$('savedDeleteError').textContent=''}finally{button.disabled=$('savedDeleteCancel').disabled=false;button.textContent='Delete Website';button.removeAttribute('aria-busy')}};
 $('saveWebsite').onclick=saveCurrentWebsite;
 $('savedDialog').addEventListener('close',()=>savedError(''));
 $('savedBack').onclick=()=>{const toProfile=new URLSearchParams(location.search).has('website');navigateFromBuilder(toProfile?'profile.html':'index.html',toProfile?'Loading profile...':'Loading SiteUncoded...')};
