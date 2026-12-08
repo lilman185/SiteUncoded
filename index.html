@@ -38,7 +38,7 @@
       animation: fadeIn 1.5s ease both;
     }
 
-    .brand {
+    .brand-uncoded {
       color: #2563eb;
     }
 
@@ -426,14 +426,15 @@
 #actionLoadingTitle{font-size:18px;font-weight:600;margin:0;color:#111827;outline:none;box-shadow:none}
 </style>
 <link rel="stylesheet" href="desktop.css"><script src="desktop.js"></script>
+<script>function setBrandText(node,text){const parts=String(text??'').split('SiteUncoded');node.replaceChildren();parts.forEach((part,index)=>{if(index){node.append('Site');const uncoded=document.createElement('span');uncoded.className='brand-uncoded';uncoded.textContent='Uncoded';node.append(uncoded)}node.append(part)})}</script>
 </head>
 <body>
 <dialog id="actionLoading" aria-labelledby="actionLoadingTitle"><div class="profile-loading-content"><img class="profile-loading-logo" src="logo.png" alt="SiteUncoded"><div class="profile-loading-spinner" aria-hidden="true"></div><h2 id="actionLoadingTitle" role="status" aria-live="polite" tabindex="-1" autofocus>Loading...</h2></div></dialog>
-<script>(()=>{const screen=document.getElementById('actionLoading'),title=document.getElementById('actionLoadingTitle');screen.addEventListener('cancel',event=>event.preventDefault());window.showActionLoading=text=>{title.textContent=text;if(!screen.open)screen.showModal();return new Promise(resolve=>{let timer=setTimeout(resolve,100);requestAnimationFrame(()=>requestAnimationFrame(()=>{clearTimeout(timer);resolve()}))})};window.hideActionLoading=()=>{if(screen.open)screen.close()};window.addEventListener('pageshow',event=>{if(event.persisted)window.hideActionLoading()})})();</script>
+<script>(()=>{const screen=document.getElementById('actionLoading'),title=document.getElementById('actionLoadingTitle');screen.addEventListener('cancel',event=>event.preventDefault());window.showActionLoading=text=>{setBrandText(title,text);if(!screen.open)screen.showModal();return new Promise(resolve=>{let timer=setTimeout(resolve,100);requestAnimationFrame(()=>requestAnimationFrame(()=>{clearTimeout(timer);resolve()}))})};window.hideActionLoading=()=>{if(screen.open)screen.close()};window.addEventListener('pageshow',event=>{if(event.persisted)window.hideActionLoading()})})();</script>
 <div id="profileLoading" class="profile-loading"><div class="profile-loading-content"><img class="profile-loading-logo" src="logo.png" alt="SiteUncoded"><div id="profileLoadingSpinner" class="profile-loading-spinner" aria-hidden="true"></div><h2 id="profileLoadingTitle" role="status" aria-live="polite">Loading profile...</h2></div></div>
   <img class="logo" src="logo.png" alt="SiteUncoded">
   <button id="myProfile" type="button"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="7.5" r="4"/><path d="M6 20v-2a6 6 0 0 1 12 0v2"/></svg>My Profile</button>
-  <h1>Welcome to <span class="brand">SiteUncoded</span></h1>
+  <h1>Welcome to Site<span class="brand-uncoded">Uncoded</span></h1>
   <p>Create your own website without writing a single line of code.</p>
   <button id="getStarted" type="button">Get Started</button>
 
@@ -472,7 +473,7 @@
       <button id="templateBack" class="back-button" type="button">← Go Back</button>
     </section>
     <section class="next-step" id="nextStep" hidden>
-      <h2 id="nextTitle" tabindex="-1">Welcome to SiteUncoded</h2>
+      <h2 id="nextTitle" tabindex="-1">Welcome to Site<span class="brand-uncoded">Uncoded</span></h2>
       <p id="nextDescription">Sign in or create an account to continue.</p>
       <div class="auth-tabs" id="authTabs">
         <button id="signInTab" type="button" aria-pressed="true">Sign In</button>
@@ -625,7 +626,7 @@
         feedback.setAttribute('role', 'alert');
         (input.closest('.password-field, .human-verification') || input).insertAdjacentElement('afterend', feedback);
       }
-      feedback.textContent = text;
+      setBrandText(feedback,text);
       input.setAttribute('aria-invalid', 'true');
       input.setAttribute('aria-describedby', feedback.id);
         feedbackTimers.set(id, setTimeout(() => clearFieldFeedback(id), 3000));
@@ -641,10 +642,10 @@
     });
 
     let authMessageTimer,choiceMessageTimer;
-    function choiceMessage(text){clearTimeout(choiceMessageTimer);el('choiceSessionError').textContent=text;if(text)choiceMessageTimer=setTimeout(()=>choiceMessage(''),3000)}
+    function choiceMessage(text){clearTimeout(choiceMessageTimer);setBrandText(el('choiceSessionError'),text);if(text)choiceMessageTimer=setTimeout(()=>choiceMessage(''),3000)}
     function message(text, error = false, pending = false) {
       clearTimeout(authMessageTimer);
-      status.textContent = text;
+      setBrandText(status,text);
       status.dataset.error = String(error);
       status.dataset.kind = pending ? 'pending' : error ? 'bad' : 'good';
       if(text&&!pending)authMessageTimer=setTimeout(()=>message(''),3000);
@@ -737,7 +738,7 @@
     function showAuthForm() {
       choose.hidden = true;
       next.hidden = false;
-      el('nextTitle').textContent = 'Welcome to SiteUncoded';
+      setBrandText(el('nextTitle'), 'Welcome to SiteUncoded');
       el('nextDescription').textContent = 'Sign in or create an account to continue.';
       el('authTabs').hidden = false;
       form.hidden = false;
